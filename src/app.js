@@ -357,6 +357,8 @@
       const have = LIVE.pay.map(x => x.n);
       html = head('payTitle', 'paySub') + rows(LIVE.pay.map(x => svcCard(x, t('pay')))) +
         head('payOther') + rows(ofType('service').filter(c => !have.some(n => c.name.en === n || c.name.en.startsWith(n + ' ('))).map(channel));
+    } else if (s.sub === 'adult') {
+      html = head('adultTitle') + adultHTML();
     } else {
       const f = ofType('flagged');
       html = hazard(`<h2>${esc(t('flagA'))}</h2>${rows(f.filter(c => c.flag === 'unlicensed').map(flagged))}<h2>${esc(t('flagB'))}</h2>${rows(f.filter(c => c.flag !== 'unlicensed').map(flagged))}`, true);
@@ -368,19 +370,16 @@
   /* ---------- draw: 18+ ---------- */
   const adultOff = () => store.get('otb-no-adult') === '1';
   let adultOk = session.get('otb-18') === '1';                 // lasts until the tab is closed
-  function drawAdult() {
-    let html;
-    if (adultOff()) html = `<p class="notice">${esc(t('adultOff'))}</p>`;
-    else if (!adultOk) {
-      html = `<p class="notice">${esc(t('adultAsk'))}</p><div class="acts"><button type="button" class="btn main" data-go="watch">${esc(t('adultNo'))}</button><button type="button" class="btn" id="adultYes">${esc(t('adultYes'))}</button></div>`;
-    } else {
-      html = `<div class="acts"><button type="button" class="btn" id="adultShut">${esc(t('adultShut'))}</button></div><p class="notice">${esc(t('guide18Warn'))}</p>` +
-        head('adultChannelsTitle') + rows(ofType('adult').map(channel)) + head('guide18Title') + rows(LIVE.guide18.map(listing)) +
-        `<p class="lead" style="margin-top:12px"><a href="guides/adult-tv-guide.pdf">English (PDF)</a> · <a href="guides/adult-tv-guide-es.pdf">Español (PDF)</a></p>` +
-        head('adultSitesTitle', 'adultSitesSub') + rows(ofType('adultsite').map(channel));
-    }
-    $('adult').innerHTML = html;
+  function adultHTML() {
+    const back = s.tab === 'live' ? 'live/free' : 'watch';
+    if (adultOff()) return `<p class="notice">${esc(t('adultOff'))}</p>`;
+    if (!adultOk) return `<p class="notice">${esc(t('adultAsk'))}</p><div class="acts"><button type="button" class="btn main" data-go="${back}">${esc(t('adultNo'))}</button><button type="button" class="btn" id="adultYes">${esc(t('adultYes'))}</button></div>`;
+    return `<div class="acts"><button type="button" class="btn" id="adultShut">${esc(t('adultShut'))}</button></div><p class="notice">${esc(t('guide18Warn'))}</p>` +
+      head('adultChannelsTitle') + rows(ofType('adult').map(channel)) + head('guide18Title') + rows(LIVE.guide18.map(listing)) +
+      `<p class="lead" style="margin-top:12px"><a href="guides/adult-tv-guide.pdf">English (PDF)</a> · <a href="guides/adult-tv-guide-es.pdf">Español (PDF)</a></p>` +
+      head('adultSitesTitle', 'adultSitesSub') + rows(ofType('adultsite').map(channel));
   }
+  function drawAdult() { $('adult').innerHTML = adultHTML(); }
 
   /* ---------- draw: help ---------- */
   const date = d => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -450,7 +449,7 @@
     (m[3] || '').split('&').forEach(x => { const i = x.indexOf('='); if (i > 0) { try { p[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) { /* bad link: ignore that part */ } } });
     const pick = (v, ok, d) => (ok.indexOf(v) >= 0 ? v : d);
     Object.assign(s, BLANK, {
-      tab: pick(m[1], ['watch', 'live', 'kids', 'help', 'adult'], 'watch'), sub: pick(m[2], ['free', 'channels', 'guide', 'pay', 'unlicensed'], 'free'),
+      tab: pick(m[1], ['watch', 'live', 'kids', 'help', 'adult'], 'watch'), sub: pick(m[2], ['free', 'channels', 'guide', 'pay', 'unlicensed', 'adult'], 'free'),
       q: p.q || '', type: pick(p.type, ['movie', 'tv'], 'all'), genre: p.genre || '', svc: p.on || '',
       era: pick(p.when, ['old', '1990', '2000', '2010', '2020'], ''), age: pick(p.age, ['hide', 'only'], ''), cat: pick(p.cat, CATS, ''),
       free: p.free === '1', women: p.women === '1', family: p.family === '1'
@@ -504,6 +503,7 @@
     if ($('q').value !== s.q) $('q').value = s.q;
     $('qClear').hidden = !s.q;
     $('adultLink').hidden = s.tab === 'kids' || adultOff();
+    $('adultSub').hidden = adultOff();
     if (v === 'viewTitles') drawTitles(); else if (v === 'viewLive') drawLive(); else if (v === 'viewHelp') drawHelp(); else drawAdult();
   }
   function go(where) {
@@ -571,13 +571,13 @@
     else if (d.off) { change({ [d.off]: d.off === 'women' ? false : '' }); $('filterBtn').focus(); }
     else if (d.clear !== undefined) { reset(); $('q').focus(); }
     else if (d.csv) csv(d.csv);
-    else if (b.id === 'adultYes') { adultOk = true; session.set('otb-18', '1'); drawAdult(); $('main').focus(); }
-    else if (b.id === 'adultShut') { adultOk = false; session.set('otb-18', ''); go('watch'); }
+    else if (b.id === 'adultYes') { adultOk = true; session.set('otb-18', '1'); draw(); $('main').focus(); }
+    else if (b.id === 'adultShut') { adultOk = false; session.set('otb-18', ''); go(s.tab === 'live' ? 'live/free' : 'watch'); }
     else if (b.id === 'install') install();
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'setTv') { store.set('otb-tv', e.target.checked ? '1' : '0'); tvMode(e.target.checked); }
-    if (e.target.id === 'setAdult') { store.set('otb-no-adult', e.target.checked ? '1' : ''); $('adultLink').hidden = e.target.checked; }
+    if (e.target.id === 'setAdult') { store.set('otb-no-adult', e.target.checked ? '1' : ''); $('adultLink').hidden = e.target.checked; $('adultSub').hidden = e.target.checked; }
   });
   addEventListener('popstate', e => {
     const ours = skipPop; skipPop = false;

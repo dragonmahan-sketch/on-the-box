@@ -135,6 +135,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);flex:none}
 /* unlicensed and unofficial: impossible to mistake for the rest */
 .subs .hazard-tab{color:var(--warn);border:2px dashed var(--warn);background:#1f1604}
 .subs .hazard-tab[aria-current]{background:var(--warn);color:#1a1200;border-style:solid}
+.subs .adult-tab{color:#f0b6c8;border:2px solid rgba(200,16,46,.6);background:#20080f}
+.subs .adult-tab[aria-current]{background:var(--red);color:#fff;border-color:var(--red)}
 .hazard{border:2px solid var(--warn);border-radius:var(--r);background:#171003;overflow:hidden;margin-top:14px}
 .hazard::before{content:"";display:block;height:14px;background:repeating-linear-gradient(-45deg,#ffb020 0 14px,#171003 14px 28px)}
 .hazard-in{padding:16px}
