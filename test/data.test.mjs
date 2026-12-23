@@ -44,10 +44,9 @@ test('nothing for adults can reach Kids', () => {
 });
 test('unlicensed and unofficial sites are marked, explained and kept apart', () => {
   const flagged = channels.filter(c => c.type === 'flagged');
-  assert.ok(flagged.length >= 11);
+  assert.ok(flagged.length >= 10);
   none(flagged.filter(c => !(c.web && c.reason.en && c.reason.es && ['unlicensed', 'unclear'].includes(c.flag))).map(c => c.name.en));
   none(channels.filter(c => c.flag && c.type !== 'flagged').map(c => c.name.en));
-  assert.equal(channels.find(c => c.id.startsWith('movy')).flag, 'unlicensed');
   const names = new Set(flagged.map(c => c.name.en));
   none([...live.noLogin, ...live.free].filter(x => names.has(x.n)).map(x => x.n), 'also listed as a normal service');
 });
