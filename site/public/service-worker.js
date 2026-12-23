@@ -1,15 +1,17 @@
-// On the Box — offline shell for the installed app.
-// Pages go network-first so a deploy is never masked by a stale cache;
-// everything else falls back to the cached copy when there is no connection.
-const CACHE = 'on-the-box-v6';
-const SHELL = ['./', 'index.html', 'app-manifest.json', 'icon-192.png', 'icon-512.png'];
+// On the Box: offline copy for the installed app.
+// Pages and guides come from the network first, so an update is never hidden by
+// an old copy. If the network has not answered after three seconds, the saved
+// copy is shown and the new one is kept for next time.
+// The home page is only ever replaced by the home page.
+const CACHE = 'on-the-box-v8';
+const SHELL = ['./', 'app-manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const HOME = new URL('./', self.location).href;
+const PATIENCE = 3000;
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(caches.open(CACHE)
+    .then(cache => cache.addAll(SHELL.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -22,27 +24,24 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.headers.has('range') || url.pathname.endsWith('.zip')) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      // no-store, so a phone never runs yesterday's page out of its own cache
-      fetch(request, { cache: 'no-store' })
-        .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put('index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('index.html').then(hit => hit || caches.match('./')))
-    );
-    return;
-  }
+  const isHome = url.origin + url.pathname === HOME || url.pathname.endsWith('/index.html');
+  const key = isHome ? HOME : url.origin + url.pathname;
 
-  event.respondWith(
-    caches.match(request).then(hit => hit || fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(request, copy));
-      return response;
-    }))
-  );
+  // Only good answers are kept, each under its own address.
+  const network = fetch(request).then(response => {
+    if (response.status !== 200 || response.type !== 'basic' || (isHome && response.redirected)) return { response };
+    const copy = response.clone();
+    return { response, saved: caches.open(CACHE).then(cache => cache.put(key, copy)) };
+  });
+  event.waitUntil(network.then(n => n.saved).catch(() => {}));
+
+  event.respondWith(caches.match(key).then(hit => {
+    const answer = network.then(n => n.response);
+    if (hit) return Promise.race([answer.catch(() => hit), new Promise(r => setTimeout(r, PATIENCE, hit))]);
+    return answer.catch(async () => (request.mode === 'navigate' && await caches.match(HOME)) || Response.error());
+  }));
 });
