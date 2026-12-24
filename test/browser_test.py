@@ -88,7 +88,7 @@ with sync_playwright() as p:
     g.reload(); wait(g); ok("My TV is remembered", g.eval_on_selector("#box", "e => e.value") == "freeview")
     type_in(g, "sky news"); ok("Live TV search works", "Sky News" in names(g, "#live h3"))
     g.click("[data-sub=unlicensed]"); wait(g)
-    ok("all 10 flagged sites sit in the warning box", g.locator(".hazard .row").count() == 10 and g.locator("#live > .rows").count() == 0)
+    ok("all 11 flagged sites sit in the warning box", g.locator(".hazard .row").count() == 11 and g.locator("#live > .rows").count() == 0)
     g.click("#adultLink"); wait(g); ok("18+ asks first", g.locator("#adult .row").count() == 0)
     g.click("#adultYes"); ok("18+ opens after yes", g.locator("#adult .row").count() > 50)
     g.click("[data-lang=es]"); wait(g); g.goto(URL + "#watch?q=terror"); wait(g); ok("Spanish genre words are searchable", len(names(g)) > 20 and g.evaluate("document.documentElement.lang") == "es")
