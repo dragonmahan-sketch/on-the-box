@@ -25,7 +25,7 @@
   "BFI Player": {"kind": "sub", "web": "https://player.bfi.org.uk/", "ios": "https://apps.apple.com/gb/app/bfi-player/id720208055", "android": "https://play.google.com/store/apps/details?id=uk.org.bfi.player.mobile"},
   "Crunchyroll": {"kind": "sub", "web": "https://www.crunchyroll.com", "ios": "https://apps.apple.com/gb/app/crunchyroll/id329913454", "android": "https://play.google.com/store/apps/details?id=com.crunchyroll.crunchyroid"},
   "Shudder": {"kind": "sub", "web": "https://www.shudder.com/", "ios": "https://apps.apple.com/gb/app/shudder-horror-thrillers/id919790315", "android": "https://play.google.com/store/apps/details?id=com.dramafever.shudder"},
-  "VET Tv": {"kind": "sub", "web": "https://veterantv.tv/", "ios": "https://apps.apple.com/gb/app/vet-tv/id1434481621", "android": "https://play.google.com/store/apps/details?id=com.vettv"},
+  "VET Tv": {"kind": "sub", "web": "https://www.veterantv.com/", "ios": "https://apps.apple.com/gb/app/vet-tv/id1434481621", "android": "https://play.google.com/store/apps/details?id=com.vettv"},
   "discovery+": {"kind": "sub", "web": "https://www.discoveryplus.com/gb", "ios": "https://apps.apple.com/gb/app/discovery-stream-tv-shows/id395972146", "android": "https://play.google.com/store/apps/details?id=com.discovery.dplay"},
   "Sky Go": {"kind": "sub", "web": "https://www.sky.com/watch", "ios": "https://apps.apple.com/gb/app/sky-go-glass-stream/id6480045831", "android": "https://play.google.com/store/apps/details?id=com.bskyb.skygo"}
 }
