@@ -404,7 +404,7 @@
     $('help').innerHTML =
       sec('about', 'hAbout', p('about')) +
       sec('install', 'hInstall', !online ? p('installFileNote') : (standalone() ? '' : `<p><button type="button" class="btn main" id="install">${esc(t('installBtn'))}</button></p><p role="status">${hint ? t(hint) : ''}</p>`) + p('iosSteps') + p('chromeSteps') + p('samsungSteps')) +
-      sec('tv', 'hTv', p('tvWatch') + p('tvSub') + p('tvSamsung') + p('tvLG') + p('tvFire') + p('tvAndroid') + p('tvVizio') + p('tvType') + p('tvMirror')) +
+      sec('tv', 'hTv', p('tvWatch') + p('tvRemote') + p('tvSub') + p('tvSamsung') + p('tvLG') + p('tvFire') + p('tvAndroid') + p('tvVizio') + p('tvType') + p('tvMirror')) +
       sec('settings', 'hSettings', `<label class="set"><input type="checkbox" id="setTv"${document.documentElement.classList.contains('tv') ? ' checked' : ''}>${esc(t('setTv'))}</label><label class="set"><input type="checkbox" id="setAdult"${adultOff() ? ' checked' : ''}>${esc(t('setAdult'))}</label>`) +
       sec('lists', 'hGuides', `<p>${esc(t('guidesNote', { date: date(D.site.channelsChecked) }))}</p><ul class="files">${file(t('gLive'), g('live-tv-guide', true, true))}${file(t('gFree'), g('free-to-watch', true))}</ul>
         <div class="acts"><button type="button" class="btn" data-csv="all">${esc(t('csvTitles'))}</button><button type="button" class="btn" data-csv="now">${esc(t('csvNow'))}</button><button type="button" class="btn" data-csv="channels">${esc(t('csvChannels'))}</button></div>
@@ -596,6 +596,111 @@
     raf = requestAnimationFrame(() => { raf = 0; $('toTop').hidden = scrollY < 1200; });
   }, { passive: true });
   $('toTop').addEventListener('click', () => { scrollTo(0, 0); $('q').focus({ preventScroll: true }); });
+
+  /* ---------- arrow keys: for TV remotes and keyboards ---------- */
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  // Every control that can take focus now, with its place on the screen.
+  // Rows far down the page are not laid out yet: use the row's own box and its main button.
+  function candidates() {
+    const root = sheet.open ? sheet : document;
+    const list = [], seen = new Set();
+    Array.prototype.forEach.call(root.querySelectorAll(FOCUSABLE), el => {
+      if ((el.classList.contains('skip') || el.id === 'toTop') && el !== document.activeElement) return;
+      if (el.closest('[hidden]') || el.closest('details:not([open])')) return;
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') return;
+      let r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) {
+        const row = el.closest('.row');
+        if (!row) return;
+        const main = row.querySelector('.acts .btn') || row.querySelector(FOCUSABLE);
+        if (el !== main || seen.has(row)) return;
+        seen.add(row);
+        r = row.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return;
+      }
+      list.push({ el, r });
+    });
+    return list;
+  }
+  // The sticky bar hides the top of the page, so bring the focused thing clear of it.
+  function reveal(el) {
+    if (el.closest('#bar')) return;          // the search box and tabs already stay in view
+    const r = el.getBoundingClientRect();
+    const top = $('bar').getBoundingClientRect().bottom + 12;
+    if (r.top < top) scrollBy(0, r.top - top);
+    else if (r.bottom > innerHeight - 16) scrollBy(0, r.bottom - innerHeight + 16);
+  }
+  function nearest(dir, from, list) {
+    if (!from) {
+      const inView = list.filter(c => c.r.bottom > 0 && c.r.top < innerHeight);
+      const pool = (inView.length ? inView : list).slice();
+      return (pool.sort((x, y) => {
+        const p = x.r, q = y.r;
+        if (dir === 'down' || dir === 'right') return Math.abs(p.top - q.top) > 8 ? p.top - q.top : p.left - q.left;
+        return Math.abs(p.bottom - q.bottom) > 8 ? q.bottom - p.bottom : q.left - p.left;
+      })[0] || {}).el || null;
+    }
+    let a = from.getBoundingClientRect();
+    if (a.width < 2 || a.height < 2) { const own = list.find(c => c.el === from); if (own) a = own.r; }
+    const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+    let best = null, bestScore = Infinity;
+    for (const c of list) {
+      if (c.el === from) continue;
+      const b = c.r, bx = (b.left + b.right) / 2, by = (b.top + b.bottom) / 2;
+      const dx = bx - cx, dy = by - cy;
+      if (dir === 'down' && dy <= 4) continue;
+      if (dir === 'up' && dy >= -4) continue;
+      if (dir === 'right' && dx <= 4) continue;
+      if (dir === 'left' && dx >= -4) continue;
+      const across = dir === 'down' || dir === 'up';
+      if (!across && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 0) continue;   // left and right stay in the same row
+      const prim = across ? Math.abs(dy) : Math.abs(dx);
+      const overlap = across ? Math.min(a.right, b.right) - Math.max(a.left, b.left) : Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      const gap = across ? Math.max(a.left - b.right, b.left - a.right) : Math.max(a.top - b.bottom, b.top - a.bottom);
+      const score = prim + (overlap > 0 ? 0 : Math.max(gap, 0) * 2.5);
+      if (score < bestScore) { bestScore = score; best = c.el; }
+    }
+    return best;
+  }
+  function arrowNav(dir) {
+    const active = document.activeElement;
+    const from = active && active !== document.body && active !== document.documentElement && active.getClientRects().length ? active : null;
+    const best = nearest(dir, from, candidates());
+    if (!best) return false;
+    focusOn(best);
+    return true;
+  }
+  function focusOn(el) {
+    document.documentElement.classList.add('kbd');
+    el.focus();
+    reveal(el);
+    requestAnimationFrame(() => { if (document.activeElement === el) reveal(el); });
+  }
+  // Down from the search box goes straight to the first result, if there is one.
+  function firstResult() {
+    return document.querySelector('#viewTitles:not([hidden]) #grid .btn.main, #viewTitles:not([hidden]) #chanHits .btn, #viewTitles:not([hidden]) #empty .btn, ' +
+      '#viewLive:not([hidden]) #live .btn, #viewHelp:not([hidden]) #help summary');
+  }
+  addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const dir = { ArrowDown: 'down', ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+    if (!dir) return;
+    const el = e.target, tag = el.tagName, type = (el.getAttribute('type') || '').toLowerCase();
+    const typing = tag === 'TEXTAREA' || el.isContentEditable ||
+      (tag === 'INPUT' && ['', 'search', 'text', 'email', 'url', 'tel', 'password', 'number'].includes(type));
+    if (typing) {
+      // Keep Left and Right for the cursor; Up and Down leave the one-line search box.
+      if (el.id === 'q' && dir === 'down') {
+        const hit = firstResult();
+        if (hit) { focusOn(hit); e.preventDefault(); } else if (arrowNav('down')) e.preventDefault();
+      } else if (el.id === 'q' && dir === 'up' && arrowNav('up')) e.preventDefault();
+      return;
+    }
+    // Buttons, links, checkboxes and menus all move with the arrows; OK or Enter opens the choice.
+    if (arrowNav(dir)) e.preventDefault();
+  }, true);
 
   /* ---------- TV mode, install, offline ---------- */
   function tvMode(on) { document.documentElement.classList.toggle('tv', on); }
