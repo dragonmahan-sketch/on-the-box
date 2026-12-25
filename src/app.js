@@ -404,7 +404,7 @@
     $('help').innerHTML =
       sec('about', 'hAbout', p('about')) +
       sec('install', 'hInstall', !online ? p('installFileNote') : (standalone() ? '' : `<p><button type="button" class="btn main" id="install">${esc(t('installBtn'))}</button></p><p role="status">${hint ? t(hint) : ''}</p>`) + p('iosSteps') + p('chromeSteps') + p('samsungSteps')) +
-      sec('tv', 'hTv', p('tvWatch') + p('tvSub') + p('tvSamsung') + p('tvLG') + p('tvAndroid') + p('tvVizio') + p('tvType') + p('tvMirror')) +
+      sec('tv', 'hTv', p('tvWatch') + p('tvSub') + p('tvSamsung') + p('tvLG') + p('tvFire') + p('tvAndroid') + p('tvVizio') + p('tvType') + p('tvMirror')) +
       sec('settings', 'hSettings', `<label class="set"><input type="checkbox" id="setTv"${document.documentElement.classList.contains('tv') ? ' checked' : ''}>${esc(t('setTv'))}</label><label class="set"><input type="checkbox" id="setAdult"${adultOff() ? ' checked' : ''}>${esc(t('setAdult'))}</label>`) +
       sec('lists', 'hGuides', `<p>${esc(t('guidesNote', { date: date(D.site.channelsChecked) }))}</p><ul class="files">${file(t('gLive'), g('live-tv-guide', true, true))}${file(t('gFree'), g('free-to-watch', true))}</ul>
         <div class="acts"><button type="button" class="btn" data-csv="all">${esc(t('csvTitles'))}</button><button type="button" class="btn" data-csv="now">${esc(t('csvNow'))}</button><button type="button" class="btn" data-csv="channels">${esc(t('csvChannels'))}</button></div>
