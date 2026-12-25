@@ -394,6 +394,7 @@
   }
   function drawHelp() {
     const open = {}; each('#help details.h[open]', d => { open[d.id] = 1; });
+    const onTv = document.documentElement.classList.contains('tv');
     const sec = (id, title, inner) => `<details class="h" id="h-${id}"${open['h-' + id] ? ' open' : ''}><summary><h2>${esc(t(title))}</h2></summary><div class="in">${inner}</div></details>`;
     const p = k => `<p>${t(k)}</p>`;
     const file = (name, a) => `<li><b>${esc(name)}</b>${a.map(x => `<a href="${x[0]}">${esc(x[1])}</a>`).join('')}</li>`;
@@ -403,7 +404,7 @@
     }));
     $('help').innerHTML =
       sec('about', 'hAbout', p('about')) +
-      sec('install', 'hInstall', !online ? p('installFileNote') : (standalone() ? '' : `<p><button type="button" class="btn main" id="install">${esc(t('installBtn'))}</button></p><p role="status">${hint ? t(hint) : ''}</p>`) + p('iosSteps') + p('chromeSteps') + p('samsungSteps')) +
+      sec('install', onTv ? 'hInstallTv' : 'hInstall', !online ? p('installFileNote') : onTv ? p('installTv') : (standalone() ? '' : `<p><button type="button" class="btn main" id="install">${esc(t('installBtn'))}</button></p><p role="status">${hint ? t(hint) : ''}</p>`) + p('iosSteps') + p('chromeSteps') + p('samsungSteps')) +
       sec('tv', 'hTv', p('tvWatch') + p('tvRemote') + p('tvSub') + p('tvSamsung') + p('tvLG') + p('tvFire') + p('tvAndroid') + p('tvVizio') + p('tvType') + p('tvMirror')) +
       sec('settings', 'hSettings', `<label class="set"><input type="checkbox" id="setTv"${document.documentElement.classList.contains('tv') ? ' checked' : ''}>${esc(t('setTv'))}</label><label class="set"><input type="checkbox" id="setAdult"${adultOff() ? ' checked' : ''}>${esc(t('setAdult'))}</label>`) +
       sec('lists', 'hGuides', `<p>${esc(t('guidesNote', { date: date(D.site.channelsChecked) }))}</p><ul class="files">${file(t('gLive'), g('live-tv-guide', true, true))}${file(t('gFree'), g('free-to-watch', true))}</ul>
@@ -576,7 +577,7 @@
     else if (b.id === 'install') install();
   });
   document.addEventListener('change', e => {
-    if (e.target.id === 'setTv') { store.set('otb-tv', e.target.checked ? '1' : '0'); tvMode(e.target.checked); }
+    if (e.target.id === 'setTv') { store.set('otb-tv', e.target.checked ? '1' : '0'); tvMode(e.target.checked); if (s.tab === 'help') drawHelp(); }
     if (e.target.id === 'setAdult') { store.set('otb-no-adult', e.target.checked ? '1' : ''); $('adultLink').hidden = e.target.checked; $('adultSub').hidden = e.target.checked; }
   });
   addEventListener('popstate', e => {
